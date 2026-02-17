@@ -1,0 +1,71 @@
+print("Setting up the environment...")
+
+!pip install kagglehub --quiet
+
+import kagglehub
+import os
+import pandas as pd
+import matplotlib.pyplot as plt
+import matplotlib.image as mpimg
+from PIL import Image
+import numpy as np
+
+print("Libraries imported successfully.")
+
+print("\nDownloading the dataset...")
+dataset_path_str = kagglehub.dataset_download("nakendraprasathk/cloud-image-classification-dataset")
+dataset_path = str(dataset_path_str)
+print(f"Dataset downloaded to: {dataset_path}")
+
+train_dir = os.path.join(dataset_path, 'train')
+
+if not os.path.isdir(train_dir):
+    print(f"'{train_dir}' not found. Checking subdirectories for 'train'...")
+    found_train_dir = None
+    for root, dirs, files in os.walk(dataset_path):
+        if 'train' in dirs:
+            found_train_dir = os.path.join(root, 'train')
+            break
+    if found_train_dir:
+        train_dir = found_train_dir
+        print(f"Found 'train' directory at: {train_dir}")
+    else:
+        print("Could not find 'train' directory within the downloaded dataset.")
+        raise FileNotFoundError("The 'train' directory was not found in the downloaded dataset.")
+
+
+cloud_categories = sorted(os.listdir(train_dir))
+print(f"\nCloud categories found: {cloud_categories}")
+print(f"Number of categories: {len(cloud_categories)}")
+
+print("\nCounting images in each category...")
+image_counts = {}
+for category in cloud_categories:
+    category_path = os.path.join(train_dir, category)
+    if os.path.isdir(category_path):
+        num_images = len(os.listdir(category_path))
+        image_counts[category] = num_images
+        print(f"- {category}: {num_images} images")
+
+print("\nDisplaying sample images from each category...")
+
+plt.figure(figsize=(16, 10))
+
+for i, category in enumerate(cloud_categories):
+    category_path = os.path.join(train_dir, category)
+    try:
+        image_name = os.listdir(category_path)[0]
+        image_path = os.path.join(category_path, image_name)
+
+        img = mpimg.imread(image_path)
+
+        plt.subplot(3, 4, i + 1)
+        plt.imshow(img)
+        plt.title(category)
+        plt.axis('off')
+    except Exception as e:
+        print(f"Could not display image for {category}: {e}")
+
+plt.suptitle("Sample Images from Each Cloud Category", fontsize=20)
+plt.tight_layout(rect=[0, 0.03, 1, 0.95])
+plt.show()
